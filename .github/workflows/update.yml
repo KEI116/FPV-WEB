@@ -1,0 +1,29 @@
+name: update
+on:
+  schedule:
+    - cron: "0 21 * * *"   # 毎朝6時(日本時間)
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: python build.py
+      - name: サイトの写真を撮る
+        continue-on-error: true
+        run: |
+          pip install shot-scraper && shot-scraper install
+          mkdir -p site/shots
+          for s in betaflight=https://app.betaflight.com am32=https://am32.ca ox32=https://ox32.oxbot.com/ bl32=https://github.com/bitdump/BLHeli velocidrone=https://www.velocidrone.com; do
+            shot-scraper "${s#*=}" -o "site/shots/${s%%=*}.png" -w 1000 -h 750 --wait 3000 || true
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
